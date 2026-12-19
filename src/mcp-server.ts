@@ -5,13 +5,23 @@ import type { Env } from "./lib/env.js";
 import { fetchMarkdown } from "./services/fetch-markdown.js";
 import { renderMarkdown } from "./services/render-markdown.js";
 import { convertToMarkdown } from "./services/convert-to-markdown.js";
-import type { ServiceResult } from "./services/types.js";
+import type { ServiceResult, TagStatus } from "./services/types.js";
+
+function tagNotice(tags: TagStatus | undefined): string | undefined {
+  if (!tags || tags.status === "ok") return undefined;
+  if (tags.status === "empty") {
+    return "Note: the tag model returned no usable tags, so the frontmatter has `tags: []`.";
+  }
+  return `Note: tag generation failed (${tags.error ?? "unknown error"}), so the frontmatter has \`tags: []\`. The Workers AI daily free allocation or a rate limit may have been reached.`;
+}
 
 function toMcpResult(result: ServiceResult) {
   if (!result.ok) {
     return { content: [{ type: "text" as const, text: result.error }], isError: true };
   }
-  return { content: [{ type: "text" as const, text: result.markdown }] };
+  const notice = tagNotice(result.tags);
+  const text = notice ? `${result.markdown}\n\n${notice}` : result.markdown;
+  return { content: [{ type: "text" as const, text }] };
 }
 
 export function createMcpServer(env: Env): McpServer {

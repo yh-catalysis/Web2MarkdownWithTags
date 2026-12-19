@@ -18,6 +18,7 @@ function toHttpResponse(c: { json: (data: unknown, status?: number) => Response 
     metadata: {
       originalLength: result.originalLength,
       truncated: result.truncated,
+      ...(result.tags && { tags: result.tags }),
     },
   });
 }

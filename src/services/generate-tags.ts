@@ -9,14 +9,31 @@ const MAX_TAGS = 5;
 // Leaves room for reasoning tokens in case the model ignores enable_thinking: false.
 const MAX_COMPLETION_TOKENS = 4096;
 
+// Keeps a long provider error from bloating the response.
+const MAX_ERROR_LENGTH = 300;
+
 const TAG_SEPARATORS = /[,，、\n]/;
 const LEADING_MARKERS = /^(?:[-*•・#]\s*)+/;
 const EDGE_QUOTES = /^["'`“”‘’「」『』*]+|["'`“”‘’「」『』*]+$/g;
 
+/**
+ * Outcome of tag generation.
+ *
+ * - `ok`: the model returned at least one tag.
+ * - `empty`: the model answered, but no tag could be extracted.
+ * - `failed`: the model call itself failed (e.g. the Workers AI daily free
+ *   allocation or a rate limit was exhausted). `error` holds the provider's
+ *   message, never the article.
+ */
+export type TagResult =
+  | { status: "ok"; tags: string[] }
+  | { status: "empty"; tags: [] }
+  | { status: "failed"; tags: []; error: string };
+
 export async function generateTags(
   env: Env,
   markdownText: string,
-): Promise<string[]> {
+): Promise<TagResult> {
   try {
     const truncated = markdownText.slice(0, MAX_CONTENT_LENGTH);
 
@@ -32,12 +49,17 @@ export async function generateTags(
     const tags = parseTags(extractText(result));
     if (tags.length === 0) {
       console.warn(`generateTags: no tags extracted (model: ${TAG_MODEL})`);
+      return { status: "empty", tags: [] };
     }
-    return tags;
+    return { status: "ok", tags };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`generateTags: ${TAG_MODEL} failed: ${message}`);
-    return [];
+    return {
+      status: "failed",
+      tags: [],
+      error: message.slice(0, MAX_ERROR_LENGTH),
+    };
   }
 }
 
