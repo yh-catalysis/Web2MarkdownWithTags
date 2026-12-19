@@ -1,15 +1,13 @@
-# Copilot Instructions
+# Web2MarkdownWithTags
 
-## Project: Web2MarkdownWithTags
-
-### General Rules
+## General Rules
 
 - Write clean, readable code with minimal comments (comment only when intent is non-obvious)
 - Prefer explicit over implicit
 - Follow the conventions already established in this codebase
 - All GitHub Actions must be pinned by full commit SHA, not by tag
 
-### Security
+## Security
 
 - Never commit secrets, API keys, or credentials
 - Use environment variables or secret managers for sensitive values
@@ -62,6 +60,26 @@ pnpm test
 
 `packageManager` フィールドや設定ファイルにバージョン番号を書く前に、必ず以下を確認する。
 
-1. 現在日時（`current_datetime` コンテキスト）を確認する。
+1. 今日の日付を確認する。
 2. 該当パッケージの GitHub Releases ページ等で **その時点の最新安定版** を調べる。
 3. 調べた最新バージョンを記述する。推測や以前の記憶だけで古いバージョンを書かない。
+
+## リリース
+
+- 版は SemVer。タグ `vX.Y.Z` と `package.json` の `version` をそろえる。
+- 利用者から見える変更（REST API・MCP ツールの入出力、タグを生成するモデル、環境変数、デプロイの手順）が main に入ったら出す。依存の更新だけでは出さない。
+- 互換性を壊す変更はメジャー、`feat` はマイナー、`fix` はパッチを上げる。前のリリースから複数の変更が入っていれば、1つのリリースにまとめてよい。
+- Deploy ボタンと `wrangler deploy` は main をそのままデプロイする。リリースは配布物ではなく、何が変わったかの記録として出す。
+- タイトルは `vX.Y.Z — <英語の要約>`。
+- リリースノートは README と同じく、英語の節、日本語の節の順に併記する。それぞれ Added / Changed / Fixed（追加 / 変更 / 修正）に分け、項目に PR 番号を付ける。依存の更新は1行にまとめる。
+- 手順
+  1. `package.json` の `version` を上げる PR（`chore: vX.Y.Z をリリースする`）を作り、マージする。
+  2. `gh release create vX.Y.Z --target main --title "..." --notes-file <ノート>` でタグとリリースを作る。
+
+## Issue・PR
+
+- 作業は Issue から始める。PR の本文の先頭に `Closes #N` を書く。Renovate の PR はこの限りでない。
+- Issue・PR のタイトル、本文、コミットメッセージは日本語で書く。コード中の識別子やコマンドは英語のまま。
+- PR のタイトルとコミットメッセージは Conventional Commits の形（`feat: …`）にする。種類はブランチ名と同じ。スカッシュマージで PR のタイトルがそのままコミットになる。Issue のタイトルには種類を付けない。
+- Issue の本文は、背景（または症状・原因）、対応（チェックリスト）、やらないこと、の順に書く。PR の本文は、何を解決するか、変更、確認（実行したコマンドと足したテスト）の順に書く。
+- 公開リポジトリなので、誰にでも当てはまる問題と設計の理由を書く。個人の事情、ほかのリポジトリの名前や数字、本人しか開けない URL（チャット履歴、個人のクラウドストレージなど）は書かない。
