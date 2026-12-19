@@ -4,7 +4,9 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMcpServer } from "../mcp-server.js";
 import type { Env } from "../lib/env.js";
 
-function makeEnv() {
+function makeEnv(
+  run: ReturnType<typeof vi.fn> = vi.fn().mockResolvedValue({ response: "" }),
+) {
   const toMarkdown = vi.fn().mockResolvedValue([
     {
       id: "1",
@@ -15,7 +17,6 @@ function makeEnv() {
       data: "# hi",
     },
   ]);
-  const run = vi.fn().mockResolvedValue({ response: "" });
   const env = { AI: { toMarkdown, run } } as unknown as Env;
   return { env, toMarkdown };
 }
@@ -40,6 +41,7 @@ async function callTool(client: Client, name: string, args: Record<string, unkno
 afterEach(async () => {
   await Promise.all(clients.splice(0).map((client) => client.close()));
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("createMcpServer", () => {
@@ -121,5 +123,54 @@ describe("createMcpServer", () => {
     expect(result.isError).toBe(true);
     expect(result.text).toContain("url");
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("tag notice", () => {
+  async function fetchWith(run: ReturnType<typeof vi.fn>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<html><body><p>hi</p></body></html>", {
+          headers: { "content-type": "text/html" },
+        }),
+      ),
+    );
+    const client = await connect(makeEnv(run).env);
+    return callTool(client, "fetch_markdown", { url: "https://example.com/" });
+  }
+
+  it("adds no notice when tags were generated", async () => {
+    const result = await fetchWith(
+      vi.fn().mockResolvedValue({ response: "React, Zenn" }),
+    );
+
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain('  - "React"');
+    expect(result.text).not.toContain("Note:");
+  });
+
+  it("adds a notice when the model returned no tags", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const result = await fetchWith(vi.fn().mockResolvedValue({ response: "" }));
+
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain("# hi");
+    expect(result.text.trimEnd().split("\n").at(-1)).toMatch(
+      /^Note: the tag model returned no usable tags/,
+    );
+  });
+
+  it("adds a notice with the error when the model call failed, without isError", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await fetchWith(
+      vi.fn().mockRejectedValue(new Error("4006: daily free allocation exceeded")),
+    );
+
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain("# hi");
+    const lastLine = result.text.trimEnd().split("\n").at(-1);
+    expect(lastLine).toMatch(/^Note: tag generation failed/);
+    expect(lastLine).toContain("4006: daily free allocation exceeded");
   });
 });

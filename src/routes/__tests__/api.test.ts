@@ -2,7 +2,9 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { api } from "../api.js";
 import type { Env } from "../../lib/env.js";
 
-function makeEnv() {
+function makeEnv(
+  run: ReturnType<typeof vi.fn> = vi.fn().mockResolvedValue({ response: "" }),
+) {
   const toMarkdown = vi.fn().mockResolvedValue([
     {
       id: "1",
@@ -13,11 +15,10 @@ function makeEnv() {
       data: "# hi",
     },
   ]);
-  const run = vi.fn().mockResolvedValue({ response: "" });
   return { AI: { toMarkdown, run } } as unknown as Env;
 }
 
-function postFetch(body: unknown) {
+function postFetch(body: unknown, env: Env = makeEnv()) {
   return api.request(
     "/fetch",
     {
@@ -25,7 +26,7 @@ function postFetch(body: unknown) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     },
-    makeEnv(),
+    env,
   );
 }
 
@@ -67,5 +68,72 @@ describe("POST /fetch", () => {
     const json = (await res.json()) as { error: { message: string } };
     expect(json.error.message).not.toBe("");
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("metadata.tags", () => {
+  type Body = {
+    markdown: string;
+    metadata: {
+      originalLength: number;
+      truncated: boolean;
+      tags: { status: string; error?: string };
+    };
+  };
+
+  function stubPage() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<html><body><p>hi</p></body></html>", {
+          headers: { "content-type": "text/html" },
+        }),
+      ),
+    );
+  }
+
+  it("is ok when the model returns tags", async () => {
+    stubPage();
+    const run = vi.fn().mockResolvedValue({ response: "React, Zenn" });
+    const res = await postFetch({ url: "https://example.com/" }, makeEnv(run));
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as Body;
+    expect(json.metadata.tags).toEqual({ status: "ok" });
+    expect(json.markdown).toContain('  - "React"');
+  });
+
+  it("is empty when the model returns no tags", async () => {
+    stubPage();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await postFetch({ url: "https://example.com/" });
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as Body;
+    expect(json.metadata.tags).toEqual({ status: "empty" });
+    expect(json.markdown).toContain("tags: []");
+  });
+
+  it("is failed with the error when the model call fails, and the Markdown is still returned", async () => {
+    stubPage();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = vi
+      .fn()
+      .mockRejectedValue(new Error("4006: daily free allocation exceeded"));
+    const res = await postFetch(
+      { url: "https://example.com/", maxLength: 10 },
+      makeEnv(run),
+    );
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as Body;
+    expect(json.metadata).toMatchObject({
+      truncated: true,
+      tags: {
+        status: "failed",
+        error: "4006: daily free allocation exceeded",
+      },
+    });
+    expect(Object.keys(json)).toEqual(["markdown", "metadata"]);
   });
 });

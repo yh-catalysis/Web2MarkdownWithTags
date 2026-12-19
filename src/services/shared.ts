@@ -6,9 +6,18 @@ export async function enrichWithTags(
   env: Env,
   result: ServiceResult & { ok: true },
 ): Promise<ServiceResult & { ok: true }> {
-  const tags = await generateTags(env, result.markdown);
-  const enriched = insertTagsIntoFrontmatter(result.markdown, tags);
-  return { ...result, markdown: enriched, originalLength: enriched.length };
+  const tagResult = await generateTags(env, result.markdown);
+  const enriched = insertTagsIntoFrontmatter(result.markdown, tagResult.tags);
+  const tags =
+    tagResult.status === "failed"
+      ? { status: tagResult.status, error: tagResult.error }
+      : { status: tagResult.status };
+  return {
+    ...result,
+    markdown: enriched,
+    originalLength: enriched.length,
+    tags,
+  };
 }
 
 function buildHtmlOptions(
@@ -67,7 +76,7 @@ export function applyTruncation(
   const { markdown } = result;
   if (maxLength && maxLength > 0 && markdown.length > maxLength) {
     return {
-      ok: true,
+      ...result,
       markdown:
         `[Truncated: showing ${maxLength} of ${markdown.length} characters]\n\n` +
         markdown.slice(0, maxLength),

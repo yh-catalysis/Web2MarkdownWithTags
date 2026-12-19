@@ -50,21 +50,20 @@ describe("generateTags", () => {
 
   it("reads a plain string response", async () => {
     const { env } = envReturning("React, TypeScript, Vite");
-    expect(await generateTags(env, "body")).toEqual([
-      "React",
-      "TypeScript",
-      "Vite",
-    ]);
+    expect(await generateTags(env, "body")).toEqual({
+      status: "ok",
+      tags: ["React", "TypeScript", "Vite"],
+    });
   });
 
   it("reads { response }", async () => {
     const { env } = envReturning({ response: "React, TypeScript" });
-    expect(await generateTags(env, "body")).toEqual(["React", "TypeScript"]);
+    expect((await generateTags(env, "body")).tags).toEqual(["React", "TypeScript"]);
   });
 
   it("reads { choices: [{ message: { content } }] }", async () => {
     const { env } = envReturning(chatCompletion("Zenn, Markdown"));
-    expect(await generateTags(env, "body")).toEqual(["Zenn", "Markdown"]);
+    expect((await generateTags(env, "body")).tags).toEqual(["Zenn", "Markdown"]);
   });
 
   it("ignores reasoning_content", async () => {
@@ -73,31 +72,34 @@ describe("generateTags", () => {
         reasoning_content: "Maybe Qiita, GitHub",
       }),
     );
-    expect(await generateTags(env, "body")).toEqual(["Zenn", "Markdown"]);
+    expect((await generateTags(env, "body")).tags).toEqual(["Zenn", "Markdown"]);
   });
 
   it("removes <think> blocks", async () => {
     const { env } = envReturning(
       chatCompletion("<think>\nQiita, GitHub?\n</think>\nZenn, Markdown"),
     );
-    expect(await generateTags(env, "body")).toEqual(["Zenn", "Markdown"]);
+    expect((await generateTags(env, "body")).tags).toEqual(["Zenn", "Markdown"]);
   });
 
   it("removes reasoning that ends with a bare </think>", async () => {
     const { env } = envReturning(chatCompletion("Qiita, GitHub?</think>Zenn"));
-    expect(await generateTags(env, "body")).toEqual(["Zenn"]);
+    expect((await generateTags(env, "body")).tags).toEqual(["Zenn"]);
   });
 
   it("drops an unclosed <think> cut off by the token limit", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { env } = envReturning(chatCompletion("<think>Qiita, GitHub"));
-    expect(await generateTags(env, "body")).toEqual([]);
+    expect(await generateTags(env, "body")).toEqual({
+      status: "empty",
+      tags: [],
+    });
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it("splits on the Japanese comma", async () => {
     const { env } = envReturning(chatCompletion("Markdown、記法、Zenn"));
-    expect(await generateTags(env, "body")).toEqual([
+    expect((await generateTags(env, "body")).tags).toEqual([
       "Markdown",
       "記法",
       "Zenn",
@@ -108,7 +110,7 @@ describe("generateTags", () => {
     const { env } = envReturning(
       chatCompletion('- "React"\n* #TypeScript\n「Zenn」, \'C#\''),
     );
-    expect(await generateTags(env, "body")).toEqual([
+    expect((await generateTags(env, "body")).tags).toEqual([
       "React",
       "TypeScript",
       "Zenn",
@@ -118,27 +120,45 @@ describe("generateTags", () => {
 
   it("removes duplicates and keeps at most five tags", async () => {
     const { env } = envReturning(chatCompletion("a, b, A, c, b, d, e, f, g"));
-    expect(await generateTags(env, "body")).toEqual(["a", "b", "c", "d", "e"]);
+    expect((await generateTags(env, "body")).tags).toEqual(["a", "b", "c", "d", "e"]);
   });
 
-  it("returns [] and logs a warning when the content is empty", async () => {
+  it("returns empty and logs a warning when the content is empty", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { env } = envReturning(chatCompletion(null));
-    expect(await generateTags(env, "body")).toEqual([]);
+    expect(await generateTags(env, "body")).toEqual({
+      status: "empty",
+      tags: [],
+    });
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain(TAG_MODEL);
   });
 
-  it("returns [] and logs the model and error, not the article", async () => {
+  it("returns failed with the error, and logs the model and error, not the article", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const run = vi.fn().mockRejectedValue(new Error("5007: No such model"));
-    const tags = await generateTags(makeEnv(run), "SECRET ARTICLE BODY");
-    expect(tags).toEqual([]);
+    const result = await generateTags(makeEnv(run), "SECRET ARTICLE BODY");
+    expect(result).toEqual({
+      status: "failed",
+      tags: [],
+      error: "5007: No such model",
+    });
     expect(error).toHaveBeenCalledTimes(1);
     const logged = error.mock.calls[0].join(" ");
     expect(logged).toContain(TAG_MODEL);
     expect(logged).toContain("5007: No such model");
     expect(logged).not.toContain("SECRET ARTICLE BODY");
+  });
+
+  it("truncates a long error message", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = vi.fn().mockRejectedValue(new Error("x".repeat(1000)));
+    const result = await generateTags(makeEnv(run), "body");
+    expect(result).toEqual({
+      status: "failed",
+      tags: [],
+      error: "x".repeat(300),
+    });
   });
 });
 

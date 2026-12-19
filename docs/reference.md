@@ -63,6 +63,8 @@ Formats supported by `convert_to_markdown`:
 
 Frontmatter `tags` are generated with the Workers AI model `@cf/google/gemma-4-26b-a4b-it`; if it is deprecated, change `TAG_MODEL` in `src/lib/constants.ts`.
 
+Tag generation can fail without failing the conversion. The REST API reports the outcome in `metadata.tags` (`{ "status": "ok" | "empty" | "failed", "error"?: string }`), and the MCP tools append a one-line note after the Markdown when the status is not `ok`. In both cases the frontmatter has `tags: []`. A common cause of `failed` is the Workers AI daily free allocation (counted in Neurons) running out: from then until it resets, every conversion comes back without tags. The error message comes from Workers AI and never contains the article.
+
 ### Project Structure
 
 ```text
@@ -188,6 +190,8 @@ PDF・画像・Office 文書などを Markdown に変換する。ファイルを
 ### 自動タグ付け
 
 frontmatter の `tags` は Workers AI の `@cf/google/gemma-4-26b-a4b-it` で生成する。このモデルが提供終了になったら `src/lib/constants.ts` の `TAG_MODEL` を替える。
+
+タグの生成に失敗しても、変換は失敗にしない。REST API はその結果を `metadata.tags`（`{ "status": "ok" | "empty" | "failed", "error"?: string }`）で返し、MCP のツールは `status` が `ok` でないとき Markdown の後に注意書きを1行添える。どちらの場合も frontmatter には `tags: []` が入る。`failed` になるよくある原因は、Workers AI の1日の無料枠（Neuron 数）を使い切ることで、枠が戻るまでの変換はすべてタグなしで返る。エラーメッセージは Workers AI から返ったもので、記事の本文は含まない。
 
 ### プロジェクト構成
 

@@ -115,9 +115,23 @@ Success (200):
 ```json
 {
   "markdown": "# Example Domain ...",
-  "metadata": { "originalLength": 12500, "truncated": false }
+  "metadata": {
+    "originalLength": 12500,
+    "truncated": false,
+    "tags": { "status": "ok" }
+  }
 }
 ```
+
+`metadata.tags.status` tells whether the frontmatter `tags` were generated:
+
+| `status` | Meaning |
+| --- | --- |
+| `ok` | The model returned tags |
+| `empty` | The model answered, but no tag could be extracted (`tags: []`) |
+| `failed` | The model call failed (`tags: []`). `metadata.tags.error` holds the error message |
+
+Tag generation failing does not fail the conversion: the Markdown is returned with status 200. When the Workers AI daily free allocation is used up, every later response comes back with `failed` until it resets, so callers that want to tag those pages later can pick them out by this field. MCP tools append a one-line note after the Markdown in the `empty` and `failed` cases.
 
 Error (400 / 502 / 500):
 
@@ -230,9 +244,23 @@ curl -X POST https://web2markdown-with-tags.<subdomain>.workers.dev/api/fetch \
 ```json
 {
   "markdown": "# Example Domain ...",
-  "metadata": { "originalLength": 12500, "truncated": false }
+  "metadata": {
+    "originalLength": 12500,
+    "truncated": false,
+    "tags": { "status": "ok" }
+  }
 }
 ```
+
+`metadata.tags.status` は、frontmatter の `tags` を生成できたかどうかを表す:
+
+| `status` | 意味 |
+| --- | --- |
+| `ok` | モデルがタグを返した |
+| `empty` | モデルは応答したが、タグを取り出せなかった (`tags: []`) |
+| `failed` | モデルの呼び出しが失敗した (`tags: []`)。`metadata.tags.error` にエラーメッセージが入る |
+
+タグの生成に失敗しても変換は失敗にせず、Markdown をステータス 200 で返す。Workers AI の1日の無料枠を使い切ると、枠が戻るまでのレスポンスはすべて `failed` になる。後からタグを付け直したい呼び出し元は、この値で対象の記事を見分けられる。MCP のツールは、`empty` と `failed` のとき、Markdown の後に注意書きを1行添える。
 
 エラー (400 / 502 / 500):
 

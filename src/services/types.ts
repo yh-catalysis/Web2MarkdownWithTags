@@ -1,5 +1,20 @@
+/**
+ * Outcome of tag generation as reported to callers. `error` is set only when
+ * `status` is `failed`.
+ */
+export interface TagStatus {
+  status: "ok" | "empty" | "failed";
+  error?: string;
+}
+
 export type ServiceResult =
-  | { ok: true; markdown: string; truncated: boolean; originalLength: number }
+  | {
+      ok: true;
+      markdown: string;
+      truncated: boolean;
+      originalLength: number;
+      tags?: TagStatus;
+    }
   | { ok: false; error: string; statusCode?: number };
 
 /**
