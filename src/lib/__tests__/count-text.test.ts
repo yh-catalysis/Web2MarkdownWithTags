@@ -72,15 +72,18 @@ describe("countText", () => {
     expect(counts.article.textLength).toBe(3);
   });
 
-  it("decodes the body with the charset of the content type", async () => {
-    const hiragana = [0x82, 0xa0, 0x82, 0xa2, 0x82, 0xa4];
+  it.each([
+    ["shift_jis", [0x82, 0xa0, 0x82, 0xa2, 0x82, 0xa4]],
+    ["euc-jp", [0xa4, 0xa2, 0xa4, 0xa4, 0xa4, 0xa6]],
+    ["iso-2022-jp", [0x1b, 0x24, 0x42, 0x24, 0x22, 0x24, 0x24, 0x24, 0x26, 0x1b, 0x28, 0x42]],
+  ])("counts %s text decoded by decodeHtml", async (charset, hiragana) => {
     const encoder = new TextEncoder();
     const body = new Uint8Array([
       ...encoder.encode("<article>"),
       ...hiragana,
       ...encoder.encode("</article>"),
     ]);
-    const counts = await count(body, "text/html; charset=shift_jis");
+    const counts = await count(body, `text/html; charset=${charset}`);
     expect(counts.article.textLength).toBe(3);
   });
 });

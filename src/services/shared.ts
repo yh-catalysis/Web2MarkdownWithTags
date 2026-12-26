@@ -79,12 +79,11 @@ export async function convertPage(
   page: {
     fileName: string;
     html: ArrayBuffer | string;
-    contentType: string;
     hostname?: string;
   },
   options: { cssSelector?: string; mainContent?: boolean },
 ): Promise<ServiceResult> {
-  const { fileName, html, contentType, hostname } = page;
+  const { fileName, html, hostname } = page;
   if (!options.mainContent || options.cssSelector) {
     return convertViaAI(env, fileName, html, "text/html", {
       hostname,
@@ -92,7 +91,7 @@ export async function convertPage(
     });
   }
 
-  const selector = await findMainContent(html, contentType);
+  const selector = await findMainContent(html);
   const result = await convertViaAI(env, fileName, html, "text/html", {
     hostname,
     cssSelector: selector ?? undefined,

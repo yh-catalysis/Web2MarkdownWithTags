@@ -35,7 +35,6 @@ export async function renderMarkdown(
         {
           fileName: "rendered.html",
           html,
-          contentType: "text/html; charset=utf-8",
           hostname: safeHostname(input.url),
         },
         input,

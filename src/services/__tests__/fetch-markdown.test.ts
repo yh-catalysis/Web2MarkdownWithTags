@@ -90,7 +90,6 @@ describe("fetchMarkdown mainContent", () => {
     vi.mocked(findMainContent).mockResolvedValue("article");
     const result = await fetchMarkdown(env, { url, mainContent: true });
 
-    expect(vi.mocked(findMainContent).mock.calls[0][1]).toBe("text/html");
     expect(toMarkdown).toHaveBeenCalledTimes(1);
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
@@ -128,5 +127,27 @@ describe("fetchMarkdown mainContent", () => {
       "cssSelector" in options ? "#body" : undefined,
     );
     expect(result).not.toHaveProperty("mainContent");
+  });
+});
+
+describe("fetchMarkdown charset", () => {
+  it("passes a Shift_JIS page to toMarkdown and findMainContent as UTF-8", async () => {
+    const { env, toMarkdown } = makeEnv();
+    const bytes = new Uint8Array([
+      ...new TextEncoder().encode('<meta charset="shift_jis"><p>'),
+      ...[0x82, 0xa0],
+    ]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(bytes, { headers: { "content-type": "text/html" } }),
+      ),
+    );
+    vi.mocked(findMainContent).mockResolvedValue(null);
+    await fetchMarkdown(env, { url: "https://example.com/a", mainContent: true });
+
+    const html = '<meta charset="shift_jis"><p>あ';
+    expect(findMainContent).toHaveBeenCalledWith(html);
+    expect(await toMarkdown.mock.calls[0][0][0].blob.text()).toBe(html);
   });
 });

@@ -18,13 +18,10 @@ export interface TextCounts {
 
 /**
  * Counts the prose in the page and in its candidate main elements.
- *
- * `contentType` should be the header of the original response, so that
- * HTMLRewriter decodes the bytes with the right charset.
+ * `html` must be UTF-8 when it is bytes.
  */
 export async function countText(
   html: ArrayBuffer | string,
-  contentType: string,
 ): Promise<TextCounts> {
   const counts: TextCounts = {
     page: 0,
@@ -62,7 +59,11 @@ export async function countText(
 
   // The handlers only run while the transformed body is being read.
   await rewriter
-    .transform(new Response(html, { headers: { "content-type": contentType } }))
+    .transform(
+      new Response(html, {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      }),
+    )
     .arrayBuffer();
 
   return counts;
