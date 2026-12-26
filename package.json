@@ -20,9 +20,9 @@
     "dependencies": {
         "@cfworker/json-schema": "^4.1.1",
         "@cloudflare/puppeteer": "^3.0.0",
-        "@modelcontextprotocol/sdk": "1.32.2",
-        "@modelcontextprotocol/server": "2.4.0",
-        "agents": "^0.34.0",
+        "@modelcontextprotocol/sdk": "1.32.3",
+        "@modelcontextprotocol/server": "2.6.0",
+        "agents": "^0.38.0",
         "hono": "^5.0.0",
         "zod": "^4.0.0"
     },
