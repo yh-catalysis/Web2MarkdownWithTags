@@ -2,7 +2,10 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMcpServer } from "../mcp-server.js";
+import { findMainContent } from "../lib/main-content.js";
 import type { Env } from "../lib/env.js";
+
+vi.mock("../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 
 function makeEnv(
   run: ReturnType<typeof vi.fn> = vi.fn().mockResolvedValue({ response: "" }),
@@ -172,5 +175,33 @@ describe("tag notice", () => {
     const lastLine = result.text.trimEnd().split("\n").at(-1);
     expect(lastLine).toMatch(/^Note: tag generation failed/);
     expect(lastLine).toContain("4006: daily free allocation exceeded");
+  });
+});
+
+describe("main content notice", () => {
+  async function fetchMain(selector: string | null) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<p>hi</p>", { headers: { "content-type": "text/html" } }),
+      ),
+    );
+    vi.mocked(findMainContent).mockResolvedValueOnce(selector);
+    const run = vi.fn().mockResolvedValue({ response: "React" });
+    const client = await connect(makeEnv(run).env);
+    return callTool(client, "fetch_markdown", {
+      url: "https://example.com/",
+      mainContent: true,
+    });
+  }
+
+  it("adds no notice when an element was chosen", async () => {
+    expect((await fetchMain("article")).text).not.toContain("Note:");
+  });
+
+  it("adds a notice without isError when the whole page was converted", async () => {
+    const result = await fetchMain(null);
+    expect(result.isError).toBe(false);
+    expect(result.text.split("\n").at(-1)).toMatch(/^Note: no <article> or <main>/);
   });
 });

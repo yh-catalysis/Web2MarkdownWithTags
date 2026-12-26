@@ -19,6 +19,7 @@ function toHttpResponse(c: { json: (data: unknown, status?: number) => Response 
       originalLength: result.originalLength,
       truncated: result.truncated,
       ...(result.tags && { tags: result.tags }),
+      ...(result.mainContent && { mainContent: result.mainContent }),
     },
   });
 }
@@ -28,6 +29,7 @@ const fetchSchema = z.object({
   headers: z.record(z.string(), z.string()).optional(),
   maxLength: z.number().int().min(0).optional(),
   cssSelector: z.string().optional(),
+  mainContent: z.boolean().optional(),
 });
 
 const renderSchema = z.object({
@@ -35,6 +37,7 @@ const renderSchema = z.object({
   waitForSelector: z.string().optional(),
   maxLength: z.number().int().min(0).optional(),
   cssSelector: z.string().optional(),
+  mainContent: z.boolean().optional(),
 });
 
 const convertSchema = z.object({

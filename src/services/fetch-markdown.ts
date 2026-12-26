@@ -3,7 +3,7 @@ import { USER_AGENT, FETCH_TIMEOUT } from "../lib/constants.js";
 import { validateUrl } from "../lib/validate-url.js";
 import { safeHostname } from "../lib/url-utils.js";
 import { readBodyWithLimit } from "../lib/fetch-utils.js";
-import { convertViaAI, applyTruncation, enrichWithTags } from "./shared.js";
+import { convertPage, applyTruncation, enrichWithTags } from "./shared.js";
 import type { FetchMarkdownInput, ServiceResult } from "./types.js";
 
 export async function fetchMarkdown(
@@ -35,12 +35,15 @@ export async function fetchMarkdown(
 
     const hostname = safeHostname(input.url);
 
-    const result = await convertViaAI(
+    const result = await convertPage(
       env,
-      `${hostname ?? "page"}.html`,
-      htmlBytes,
-      "text/html",
-      { hostname, cssSelector: input.cssSelector },
+      {
+        fileName: `${hostname ?? "page"}.html`,
+        html: htmlBytes,
+        contentType: pageResponse.headers.get("content-type") ?? "text/html",
+        hostname,
+      },
+      input,
     );
     if (!result.ok) return result;
 

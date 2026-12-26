@@ -5,7 +5,7 @@ import type { Env } from "./lib/env.js";
 import { fetchMarkdown } from "./services/fetch-markdown.js";
 import { renderMarkdown } from "./services/render-markdown.js";
 import { convertToMarkdown } from "./services/convert-to-markdown.js";
-import type { ServiceResult, TagStatus } from "./services/types.js";
+import type { MainContentStatus, ServiceResult, TagStatus } from "./services/types.js";
 
 function tagNotice(tags: TagStatus | undefined): string | undefined {
   if (!tags || tags.status === "ok") return undefined;
@@ -15,12 +15,19 @@ function tagNotice(tags: TagStatus | undefined): string | undefined {
   return `Note: tag generation failed (${tags.error ?? "unknown error"}), so the frontmatter has \`tags: []\`. The Workers AI daily free allocation or a rate limit may have been reached.`;
 }
 
+function mainContentNotice(mainContent: MainContentStatus | undefined): string | undefined {
+  if (!mainContent || mainContent.selector !== null) return undefined;
+  return "Note: no <article> or <main> element held most of the text, so the whole page was converted. Set cssSelector to extract the main content.";
+}
+
 function toMcpResult(result: ServiceResult) {
   if (!result.ok) {
     return { content: [{ type: "text" as const, text: result.error }], isError: true };
   }
-  const notice = tagNotice(result.tags);
-  const text = notice ? `${result.markdown}\n\n${notice}` : result.markdown;
+  const notices = [mainContentNotice(result.mainContent), tagNotice(result.tags)].filter(
+    (notice) => notice !== undefined,
+  );
+  const text = [result.markdown, ...notices].join("\n\n");
   return { content: [{ type: "text" as const, text }] };
 }
 
@@ -38,6 +45,7 @@ export function createMcpServer(env: Env): McpServer {
       headers: z.record(z.string(), z.string()).optional().describe("Optional custom HTTP headers for the fetch request (e.g. Cookie, Authorization)"),
       maxLength: z.number().int().min(0).optional().describe("Maximum character length of returned Markdown. 0 or omitted means no limit."),
       cssSelector: z.string().optional().describe("CSS selector to extract only the main content (e.g. 'article'). When omitted, only header/footer/head are stripped."),
+      mainContent: z.boolean().optional().describe("Choose the element that holds the main content (<article> or <main>) automatically, and convert only that. Falls back to the whole page when neither holds most of the text. Ignored when cssSelector is set."),
     },
     async (input) => toMcpResult(await fetchMarkdown(env, input)),
   );
@@ -50,6 +58,7 @@ export function createMcpServer(env: Env): McpServer {
       waitForSelector: z.string().optional().describe("CSS selector to wait for before extracting content (e.g. '#main-content')"),
       maxLength: z.number().int().min(0).optional().describe("Maximum character length of returned Markdown. 0 or omitted means no limit."),
       cssSelector: z.string().optional().describe("CSS selector to extract only the main content (e.g. 'article'). When omitted, only header/footer/head are stripped."),
+      mainContent: z.boolean().optional().describe("Choose the element that holds the main content (<article> or <main>) automatically, and convert only that. Falls back to the whole page when neither holds most of the text. Ignored when cssSelector is set."),
     },
     async (input) => toMcpResult(await renderMarkdown(env, input)),
   );
