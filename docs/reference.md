@@ -61,6 +61,10 @@ Formats supported by `convert_to_markdown`:
 
 > Image conversion uses Workers AI models (object detection + summarization), which consume Neurons. Enable/disable via the `ALLOW_IMAGE_CONVERSION` setting.
 
+### Character Encoding
+
+HTML that is not UTF-8 is converted to UTF-8 first. The charset comes from the byte order mark, the `Content-Type` header, or a `<meta>` element near the start, in that order. A page that declares no known charset is read as UTF-8. This applies to `fetch_markdown`, and to `convert_to_markdown` when the file is `text/html`.
+
 ### Main Content
 
 With `mainContent: true`, `fetch_markdown` and `render_markdown` count the text in the HTML and convert the first of these that qualifies:
@@ -100,6 +104,7 @@ Tag generation can fail without failing the conversion. The REST API reports the
 │       ├── validate-url.ts      # SSRF protection URL validation
 │       ├── image-gate.ts        # Image conversion gate
 │       ├── url-utils.ts         # safeHostname helper
+│       ├── decode-html.ts       # Charset detection and conversion to UTF-8
 │       ├── count-text.ts        # Text counting with HTMLRewriter
 │       ├── main-content.ts      # Main content selection
 │       └── fetch-utils.ts       # Size-limited fetch utility
@@ -205,6 +210,10 @@ PDF・画像・Office 文書などを Markdown に変換する。ファイルを
 
 > 画像変換は Workers AI のモデル（物体検出 + 要約）を使用するため Neurons を消費する。Worker の `ALLOW_IMAGE_CONVERSION` 設定で有効/無効を切り替え可能。
 
+### 文字コード
+
+UTF-8 以外の HTML は、UTF-8 に直してから変換する。文字コードは、BOM、`Content-Type` ヘッダー、先頭付近の `<meta>` の順に決める。知っている文字コードの宣言が無いページは UTF-8 として読む。`fetch_markdown` と、`text/html` のファイルを渡した `convert_to_markdown` が対象。
+
 ### 本文の自動選択
 
 `mainContent: true` を指定すると、`fetch_markdown` と `render_markdown` は HTML の文章量を数え、次のうち最初に条件を満たしたものを変換する。
@@ -244,6 +253,7 @@ frontmatter の `tags` は Workers AI の `@cf/google/gemma-4-26b-a4b-it` で生
 │       ├── validate-url.ts      # SSRF 対策 URL バリデーション
 │       ├── image-gate.ts        # 画像変換ゲート
 │       ├── url-utils.ts         # safeHostname ヘルパー
+│       ├── decode-html.ts       # 文字コードの判定と UTF-8 への変換
 │       ├── count-text.ts        # HTMLRewriter による文章量の計測
 │       ├── main-content.ts      # 本文の要素の選択
 │       └── fetch-utils.ts       # サイズ制限付き fetch ユーティリティ

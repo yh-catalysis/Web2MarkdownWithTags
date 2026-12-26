@@ -3,6 +3,7 @@ import { USER_AGENT, FETCH_TIMEOUT } from "../lib/constants.js";
 import { validateUrl } from "../lib/validate-url.js";
 import { safeHostname } from "../lib/url-utils.js";
 import { readBodyWithLimit } from "../lib/fetch-utils.js";
+import { decodeHtml } from "../lib/decode-html.js";
 import { convertPage, applyTruncation, enrichWithTags } from "./shared.js";
 import type { FetchMarkdownInput, ServiceResult } from "./types.js";
 
@@ -39,8 +40,7 @@ export async function fetchMarkdown(
       env,
       {
         fileName: `${hostname ?? "page"}.html`,
-        html: htmlBytes,
-        contentType: pageResponse.headers.get("content-type") ?? "text/html",
+        html: decodeHtml(htmlBytes, pageResponse.headers.get("content-type")),
         hostname,
       },
       input,

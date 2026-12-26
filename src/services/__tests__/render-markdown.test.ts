@@ -29,7 +29,7 @@ describe("renderMarkdown mainContent", () => {
       mainContent: true,
     });
 
-    expect(findMainContent).toHaveBeenCalledWith(HTML, "text/html; charset=utf-8");
+    expect(findMainContent).toHaveBeenCalledWith(HTML);
     expect(toMarkdown).toHaveBeenCalledTimes(1);
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {

@@ -30,10 +30,9 @@ export function chooseSelector(counts: TextCounts): string | null {
  */
 export async function findMainContent(
   html: ArrayBuffer | string,
-  contentType: string,
 ): Promise<string | null> {
   try {
-    return chooseSelector(await countText(html, contentType));
+    return chooseSelector(await countText(html));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn(`findMainContent: converting the whole page: ${message}`);

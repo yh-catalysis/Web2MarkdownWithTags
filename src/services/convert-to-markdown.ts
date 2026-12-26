@@ -5,6 +5,7 @@ import {
 } from "../lib/constants.js";
 import { validateUrl } from "../lib/validate-url.js";
 import { readBodyWithLimit } from "../lib/fetch-utils.js";
+import { decodeHtml } from "../lib/decode-html.js";
 import {
   isPaidConversion,
   isImageConversionAllowed,
@@ -53,7 +54,9 @@ export async function convertToMarkdown(
     const result = await convertViaAI(
       env,
       resolvedFilename,
-      fileBytes,
+      mimeType.toLowerCase() === "text/html"
+        ? decodeHtml(fileBytes, contentType)
+        : fileBytes,
       mimeType,
     );
     if (!result.ok) return result;
