@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fetchMarkdown } from "../fetch-markdown.js";
+import { findMainContent } from "../../lib/main-content.js";
 import type { Env } from "../../lib/env.js";
+
+vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 
 function makeEnv() {
   const toMarkdown = vi.fn().mockResolvedValue([
@@ -31,6 +34,7 @@ function stubFetchOk() {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.mocked(findMainContent).mockReset();
 });
 
 describe("fetchMarkdown", () => {
@@ -74,5 +78,55 @@ describe("fetchMarkdown", () => {
     const result = await fetchMarkdown(env, { url: "http://127.0.0.1/" });
     expect(result.ok).toBe(false);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchMarkdown mainContent", () => {
+  const url = "https://example.com/a";
+
+  it("converts once with the chosen selector and reports it", async () => {
+    const { env, toMarkdown } = makeEnv();
+    stubFetchOk();
+    vi.mocked(findMainContent).mockResolvedValue("article");
+    const result = await fetchMarkdown(env, { url, mainContent: true });
+
+    expect(vi.mocked(findMainContent).mock.calls[0][1]).toBe("text/html");
+    expect(toMarkdown).toHaveBeenCalledTimes(1);
+    expect(toMarkdown.mock.calls[0][1]).toEqual({
+      conversionOptions: {
+        html: { hostname: "example.com", cssSelector: "article" },
+      },
+    });
+    expect(result).toMatchObject({ mainContent: { selector: "article" } });
+  });
+
+  it("converts the whole page when no element was chosen", async () => {
+    const { env, toMarkdown } = makeEnv();
+    stubFetchOk();
+    vi.mocked(findMainContent).mockResolvedValue(null);
+    const result = await fetchMarkdown(env, { url, mainContent: true });
+
+    expect(toMarkdown).toHaveBeenCalledTimes(1);
+    expect(toMarkdown.mock.calls[0][1]).toEqual({
+      conversionOptions: { html: { hostname: "example.com" } },
+    });
+    expect(result).toMatchObject({ mainContent: { selector: null } });
+  });
+
+  it.each([
+    ["cssSelector is set", { cssSelector: "#body", mainContent: true }],
+    ["mainContent is false", { mainContent: false }],
+    ["mainContent is omitted", {}],
+  ])("does not choose an element when %s", async (_name, options) => {
+    const { env, toMarkdown } = makeEnv();
+    stubFetchOk();
+    const result = await fetchMarkdown(env, { url, ...options });
+
+    expect(findMainContent).not.toHaveBeenCalled();
+    expect(toMarkdown).toHaveBeenCalledTimes(1);
+    expect(toMarkdown.mock.calls[0][1].conversionOptions.html.cssSelector).toBe(
+      "cssSelector" in options ? "#body" : undefined,
+    );
+    expect(result).not.toHaveProperty("mainContent");
   });
 });

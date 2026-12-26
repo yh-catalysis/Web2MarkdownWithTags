@@ -1,4 +1,5 @@
 import type { Env } from "../lib/env.js";
+import { findMainContent } from "../lib/main-content.js";
 import type { HtmlConversionOptions, ServiceResult } from "./types.js";
 import { generateTags, insertTagsIntoFrontmatter } from "./generate-tags.js";
 
@@ -67,6 +68,36 @@ export async function convertViaAI(
     truncated: false,
     originalLength: markdown.length,
   };
+}
+
+/**
+ * Converts a page, choosing the main content first when `mainContent` is set.
+ * An explicit `cssSelector` takes precedence over `mainContent`.
+ */
+export async function convertPage(
+  env: Env,
+  page: {
+    fileName: string;
+    html: ArrayBuffer | string;
+    contentType: string;
+    hostname?: string;
+  },
+  options: { cssSelector?: string; mainContent?: boolean },
+): Promise<ServiceResult> {
+  const { fileName, html, contentType, hostname } = page;
+  if (!options.mainContent || options.cssSelector) {
+    return convertViaAI(env, fileName, html, "text/html", {
+      hostname,
+      cssSelector: options.cssSelector,
+    });
+  }
+
+  const selector = await findMainContent(html, contentType);
+  const result = await convertViaAI(env, fileName, html, "text/html", {
+    hostname,
+    cssSelector: selector ?? undefined,
+  });
+  return result.ok ? { ...result, mainContent: { selector } } : result;
 }
 
 export function applyTruncation(

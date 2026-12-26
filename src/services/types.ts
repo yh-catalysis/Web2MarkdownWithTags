@@ -7,6 +7,14 @@ export interface TagStatus {
   error?: string;
 }
 
+/**
+ * Outcome of `mainContent`. `selector` is the one that was converted, or `null`
+ * when no element held enough of the text and the whole page was converted.
+ */
+export interface MainContentStatus {
+  selector: string | null;
+}
+
 export type ServiceResult =
   | {
       ok: true;
@@ -14,6 +22,7 @@ export type ServiceResult =
       truncated: boolean;
       originalLength: number;
       tags?: TagStatus;
+      mainContent?: MainContentStatus;
     }
   | { ok: false; error: string; statusCode?: number };
 
@@ -35,6 +44,7 @@ export interface FetchMarkdownInput {
   headers?: Record<string, string>;
   maxLength?: number;
   cssSelector?: string;
+  mainContent?: boolean;
 }
 
 export interface RenderMarkdownInput {
@@ -42,6 +52,7 @@ export interface RenderMarkdownInput {
   waitForSelector?: string;
   maxLength?: number;
   cssSelector?: string;
+  mainContent?: boolean;
 }
 
 export interface ConvertToMarkdownInput {

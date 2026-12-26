@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { api } from "../api.js";
+import { findMainContent } from "../../lib/main-content.js";
 import type { Env } from "../../lib/env.js";
+
+vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 
 function makeEnv(
   run: ReturnType<typeof vi.fn> = vi.fn().mockResolvedValue({ response: "" }),
@@ -135,5 +138,30 @@ describe("metadata.tags", () => {
       },
     });
     expect(Object.keys(json)).toEqual(["markdown", "metadata"]);
+  });
+});
+
+describe("metadata.mainContent", () => {
+  async function metadataFor(body: Record<string, unknown>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<p>hi</p>", { headers: { "content-type": "text/html" } }),
+      ),
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await postFetch({ url: "https://example.com/", ...body });
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { metadata: Record<string, unknown> }).metadata;
+  }
+
+  it.each(["article", null])("reports the selector %s", async (selector) => {
+    vi.mocked(findMainContent).mockResolvedValueOnce(selector);
+    const metadata = await metadataFor({ mainContent: true, maxLength: 5 });
+    expect(metadata).toMatchObject({ truncated: true, mainContent: { selector } });
+  });
+
+  it("is absent when mainContent is omitted", async () => {
+    expect(await metadataFor({})).not.toHaveProperty("mainContent");
   });
 });
