@@ -1,7 +1,13 @@
 // Timeouts (ms)
 export const FETCH_TIMEOUT = 30_000;
 export const DOCUMENT_DOWNLOAD_TIMEOUT = 60_000;
+// Leaves callers that give up after 30 seconds time for conversion and tagging.
+export const MULTI_PAGE_TIME_LIMIT = 15_000;
 export const WAIT_FOR_SELECTOR_TIMEOUT = 15_000;
+
+// Each page takes a subrequest and a conversion, and the Workers Free plan
+// allows 50 subrequests per request.
+export const MAX_PAGES = 10;
 
 // Size limits (bytes)
 export const MAX_RESPONSE_SIZE = 50 * 1024 * 1024; // 50 MB

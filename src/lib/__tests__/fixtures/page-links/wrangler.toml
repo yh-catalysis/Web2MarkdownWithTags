@@ -1,0 +1,4 @@
+# Runs collectLinks() in workerd for page-links.test.ts. Never deployed.
+name = "page-links-fixture"
+main = "worker.ts"
+compatibility_date = "2025-01-01"

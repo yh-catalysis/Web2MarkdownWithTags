@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { api } from "../api.js";
 import { findMainContent } from "../../lib/main-content.js";
+import { collectLinks } from "../../lib/page-links.js";
 import type { Env } from "../../lib/env.js";
 
+vi.mock("../../lib/page-links.js", () => ({ collectLinks: vi.fn() }));
 vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 
 function makeEnv(
@@ -163,5 +165,34 @@ describe("metadata.mainContent", () => {
 
   it("is absent when mainContent is omitted", async () => {
     expect(await metadataFor({})).not.toHaveProperty("mainContent");
+  });
+});
+
+describe("metadata.multiPage", () => {
+  async function metadataFor(body: Record<string, unknown>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<p>hi</p>", { headers: { "content-type": "text/html" } }),
+      ),
+    );
+    vi.mocked(collectLinks).mockResolvedValue([]);
+    const res = await postFetch({ url: "https://example.com/", ...body });
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { metadata: Record<string, unknown> }).metadata;
+  }
+
+  it("reports the pages that were read", async () => {
+    expect(await metadataFor({ multiPage: true })).toMatchObject({
+      multiPage: {
+        pages: ["https://example.com/"],
+        complete: true,
+        stopReason: "no_next_page",
+      },
+    });
+  });
+
+  it("is absent when multiPage is omitted", async () => {
+    expect(await metadataFor({})).not.toHaveProperty("multiPage");
   });
 });
