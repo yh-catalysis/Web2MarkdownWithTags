@@ -76,7 +76,7 @@ With `mainContent: true`, `fetch_markdown` and `render_markdown` count the text 
 2. `main, [role="main"]`, when it holds at least half of the text
 3. The whole page
 
-Whitespace, links, `<title>` and the contents of `<script>`, `<style>`, `<noscript>` and `<template>` are not counted. The threshold is `MIN_TEXT_RATIO` in `src/lib/main-content.ts`. Share buttons or related links inside the chosen element remain.
+Whitespace, links, `<title>` and the contents of `<script>`, `<style>`, `<noscript>` and `<template>` are not counted. The threshold is `MIN_TEXT_RATIO` in `src/lib/main-content.ts`. Share buttons or related links inside the chosen element remain. When `toMarkdown` returns nothing for the chosen element, which happens on some pages, the whole page is converted instead.
 
 The REST API reports the selector in `metadata.mainContent` (`{ "selector": string | null }`, `null` for the whole page) only when the choice was automatic. The MCP tools append a one-line note after the Markdown when the whole page was converted.
 
@@ -260,7 +260,7 @@ UTF-8 以外の HTML は、UTF-8 に直してから変換する。文字コー�
 2. `main, [role="main"]`：文章の半分以上を含むとき
 3. ページ全体
 
-空白、リンクの文字、`<title>`、`<script>`・`<style>`・`<noscript>`・`<template>` の中身は数えない。しきい値は `src/lib/main-content.ts` の `MIN_TEXT_RATIO`。選んだ要素の中にあるシェアボタンや関連記事は残る。
+空白、リンクの文字、`<title>`、`<script>`・`<style>`・`<noscript>`・`<template>` の中身は数えない。しきい値は `src/lib/main-content.ts` の `MIN_TEXT_RATIO`。選んだ要素の中にあるシェアボタンや関連記事は残る。一部のページでは、選んだ要素に対して `toMarkdown` が何も返さない。そのときはページ全体を変換し直す。
 
 自動で選んだときだけ、REST API は使ったセレクタを `metadata.mainContent`（`{ "selector": string | null }`、`null` はページ全体）で返す。MCP のツールは、ページ全体を変換したとき Markdown の後に注意書きを1行添える。
 

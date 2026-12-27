@@ -122,6 +122,23 @@ describe("fetchMarkdown mainContent", () => {
     expect(result).toMatchObject({ mainContent: { selector: "article" } });
   });
 
+  it.each([
+    "",
+    "---\ntitle: T\n---\n\n",
+    '---\ntitle: T\n---\n\n```json\n{"@context":"https://schema.org"}\n```\n',
+  ])("converts the whole page when the element comes back empty: %j", async (empty) => {
+    const { env, toMarkdown } = makeEnv();
+    stubFetchOk();
+    vi.mocked(findMainContent).mockResolvedValue("article");
+    toMarkdown.mockResolvedValueOnce([{ format: "markdown", data: empty }]);
+    const result = await fetchMarkdown(env, { url, mainContent: true });
+
+    expect(toMarkdown).toHaveBeenCalledTimes(2);
+    expect(toMarkdown.mock.calls[1]).toHaveLength(1);
+    expect(result).toMatchObject({ mainContent: { selector: null } });
+    expect(result.ok && result.markdown).toContain("# hi");
+  });
+
   it("converts the whole page when no element was chosen", async () => {
     const { env, toMarkdown } = makeEnv();
     stubFetchOk();
