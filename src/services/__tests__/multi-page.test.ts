@@ -212,11 +212,11 @@ describe("fetchMarkdown multiPage", () => {
     const { env, toMarkdown } = makeEnv();
     const result = await read({ mainContent: true }, env);
     expect(findMainContent).toHaveBeenCalledTimes(1);
-    for (const [, options] of toMarkdown.mock.calls) {
-      expect(options).toMatchObject({
-        conversionOptions: { html: { cssSelector: "article" } },
-      });
-    }
+    expect(toMarkdown.mock.calls.map(([, options]) => options)).toEqual(
+      [page(1), page(2)].map((hostname) => ({
+        conversionOptions: { html: { hostname, cssSelector: "article" } },
+      })),
+    );
     expect(result.mainContent).toEqual({ selector: "article" });
   });
 

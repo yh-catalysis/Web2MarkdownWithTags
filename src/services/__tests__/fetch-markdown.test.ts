@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe("fetchMarkdown", () => {
-  it("derives hostname from the request URL", async () => {
+  it("passes the URL of the page, which relative links refer to", async () => {
     const { env, toMarkdown } = makeEnv();
     stubFetchOk();
     const result = await fetchMarkdown(env, {
@@ -49,7 +49,19 @@ describe("fetchMarkdown", () => {
     });
     expect(result.ok).toBe(true);
     expect(toMarkdown.mock.calls[0][1]).toEqual({
-      conversionOptions: { html: { hostname: "example.com" } },
+      conversionOptions: { html: { hostname: "https://example.com/a/b?q=1" } },
+    });
+  });
+
+  it("passes the URL after redirects", async () => {
+    const { env, toMarkdown } = makeEnv();
+    const response = new Response("<p>hi</p>", { headers: { "content-type": "text/html" } });
+    Object.defineProperty(response, "url", { value: "https://www.example.com/new/a" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+    await fetchMarkdown(env, { url: "https://example.com/a" });
+    expect(toMarkdown.mock.calls[0][0][0].name).toBe("www.example.com.html");
+    expect(toMarkdown.mock.calls[0][1]).toEqual({
+      conversionOptions: { html: { hostname: "https://www.example.com/new/a" } },
     });
   });
 
@@ -62,7 +74,7 @@ describe("fetchMarkdown", () => {
     });
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
-        html: { hostname: "example.com", cssSelector: "article" },
+        html: { hostname: "https://example.com/a", cssSelector: "article" },
       },
     });
   });
@@ -96,7 +108,7 @@ describe("fetchMarkdown mainContent", () => {
     expect(toMarkdown).toHaveBeenCalledTimes(1);
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
-        html: { hostname: "example.com", cssSelector: "article" },
+        html: { hostname: "https://example.com/a", cssSelector: "article" },
       },
     });
     expect(result).toMatchObject({ mainContent: { selector: "article" } });
@@ -110,7 +122,7 @@ describe("fetchMarkdown mainContent", () => {
 
     expect(toMarkdown).toHaveBeenCalledTimes(1);
     expect(toMarkdown.mock.calls[0][1]).toEqual({
-      conversionOptions: { html: { hostname: "example.com" } },
+      conversionOptions: { html: { hostname: "https://example.com/a" } },
     });
     expect(result).toMatchObject({ mainContent: { selector: null } });
   });

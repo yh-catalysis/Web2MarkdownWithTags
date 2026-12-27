@@ -22,17 +22,14 @@ export async function fetchMarkdown(
     const page = await fetchPage(input.url, input.headers, FETCH_TIMEOUT);
     if (!page.ok) return page;
 
-    const convert = ({ url, html }: FetchedPage, cssSelector?: string) => {
-      const hostname = safeHostname(url);
-      return convertPage(
+    const convert = ({ url, html }: FetchedPage, cssSelector?: string) =>
+      convertPage(
         env,
-        { fileName: `${hostname ?? "page"}.html`, html, hostname },
+        { fileName: `${safeHostname(url) ?? "page"}.html`, html, url },
         cssSelector ? { cssSelector, omitJsonLd: input.omitJsonLd } : input,
       );
-    };
 
-    // The hostname of the requested URL, as before `multiPage` was added.
-    const first = await convert({ url: input.url, html: page.html });
+    const first = await convert(page);
     if (!first.ok) return first;
 
     const result = input.multiPage

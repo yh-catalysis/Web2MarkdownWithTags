@@ -9,7 +9,11 @@ vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 vi.mock("@cloudflare/puppeteer", () => ({
   default: {
     launch: async () => ({
-      newPage: async () => ({ goto: async () => null, content: async () => HTML }),
+      newPage: async () => ({
+        goto: async () => null,
+        content: async () => HTML,
+        url: () => "https://www.example.com/a",
+      }),
       close: async () => {},
     }),
   },
@@ -33,7 +37,7 @@ describe("renderMarkdown mainContent", () => {
     expect(toMarkdown).toHaveBeenCalledTimes(1);
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
-        html: { hostname: "example.com", cssSelector: "article" },
+        html: { hostname: "https://www.example.com/a", cssSelector: "article" },
       },
     });
     expect(result).toMatchObject({ mainContent: { selector: "article" } });
