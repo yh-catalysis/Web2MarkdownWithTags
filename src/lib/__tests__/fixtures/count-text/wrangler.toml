@@ -1,4 +1,0 @@
-# Runs decodeHtml() and countText() in workerd for count-text.test.ts. Never deployed.
-name = "count-text-fixture"
-main = "worker.ts"
-compatibility_date = "2025-01-01"

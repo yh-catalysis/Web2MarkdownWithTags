@@ -138,7 +138,7 @@ Tag generation can fail without failing the conversion. The REST API reports the
 │       ├── image-gate.ts        # Image conversion gate
 │       ├── url-utils.ts         # safeHostname helper
 │       ├── decode-html.ts       # Charset detection and conversion to UTF-8
-│       ├── count-text.ts        # Text counting with HTMLRewriter
+│       ├── count-text.ts        # Text counting
 │       ├── main-content.ts      # Main content selection
 │       ├── next-page.ts         # Next page detection
 │       ├── page-links.ts        # Link collection
@@ -322,7 +322,7 @@ frontmatter の `tags` は Workers AI の `@cf/google/gemma-4-26b-a4b-it` で生
 │       ├── image-gate.ts        # 画像変換ゲート
 │       ├── url-utils.ts         # safeHostname ヘルパー
 │       ├── decode-html.ts       # 文字コードの判定と UTF-8 への変換
-│       ├── count-text.ts        # HTMLRewriter による文章量の計測
+│       ├── count-text.ts        # 文章量の計測
 │       ├── main-content.ts      # 本文の要素の選択
 │       ├── next-page.ts         # 次のページの判定
 │       ├── page-links.ts        # リンクの収集

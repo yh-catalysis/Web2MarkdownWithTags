@@ -32,7 +32,7 @@ export async function findMainContent(
   html: ArrayBuffer | string,
 ): Promise<string | null> {
   try {
-    return chooseSelector(await countText(html));
+    return chooseSelector(countText(html));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn(`findMainContent: converting the whole page: ${message}`);
