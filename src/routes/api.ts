@@ -20,6 +20,7 @@ function toHttpResponse(c: { json: (data: unknown, status?: number) => Response 
       truncated: result.truncated,
       ...(result.tags && { tags: result.tags }),
       ...(result.mainContent && { mainContent: result.mainContent }),
+      ...(result.multiPage && { multiPage: result.multiPage }),
     },
   });
 }
@@ -30,6 +31,7 @@ const fetchSchema = z.object({
   maxLength: z.number().int().min(0).optional(),
   cssSelector: z.string().optional(),
   mainContent: z.boolean().optional(),
+  multiPage: z.boolean().optional(),
 });
 
 const renderSchema = z.object({

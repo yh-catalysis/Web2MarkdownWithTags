@@ -15,6 +15,34 @@ export interface MainContentStatus {
   selector: string | null;
 }
 
+/**
+ * Why `multiPage` stopped:
+ *
+ * - `no_next_page`: the last page links to no page that is certain to follow it
+ * - `max_pages`, `time_limit`: a limit was reached before the last page
+ * - `redirected`: the next page led elsewhere, e.g. to a login page
+ * - `no_new_content`: the next page only repeated the pages before it
+ * - `failed`: the next page could not be fetched or converted
+ */
+export type MultiPageStopReason =
+  | "no_next_page"
+  | "max_pages"
+  | "time_limit"
+  | "redirected"
+  | "no_new_content"
+  | "failed";
+
+/**
+ * Outcome of `multiPage`. `complete` is true only for `no_next_page`, and
+ * `error` is set only for `failed`.
+ */
+export interface MultiPageStatus {
+  pages: string[];
+  complete: boolean;
+  stopReason: MultiPageStopReason;
+  error?: string;
+}
+
 export type ServiceResult =
   | {
       ok: true;
@@ -23,6 +51,7 @@ export type ServiceResult =
       originalLength: number;
       tags?: TagStatus;
       mainContent?: MainContentStatus;
+      multiPage?: MultiPageStatus;
     }
   | { ok: false; error: string; statusCode?: number };
 
@@ -45,6 +74,7 @@ export interface FetchMarkdownInput {
   maxLength?: number;
   cssSelector?: string;
   mainContent?: boolean;
+  multiPage?: boolean;
 }
 
 export interface RenderMarkdownInput {

@@ -104,7 +104,7 @@ curl -X POST https://web2markdown-with-tags.<subdomain>.workers.dev/api/fetch \
 
 | Endpoint | Required | Optional |
 | --- | --- | --- |
-| `/api/fetch` | `url` | `headers`, `maxLength`, `cssSelector`, `mainContent` |
+| `/api/fetch` | `url` | `headers`, `maxLength`, `cssSelector`, `mainContent`, `multiPage` |
 | `/api/render` | `url` | `waitForSelector`, `maxLength`, `cssSelector`, `mainContent` |
 | `/api/convert` | `url` | `filename`, `maxLength` |
 
@@ -134,6 +134,18 @@ Success (200):
 Tag generation failing does not fail the conversion: the Markdown is returned with status 200. When the Workers AI daily free allocation is used up, every later response comes back with `failed` until it resets, so callers that want to tag those pages later can pick them out by this field. MCP tools append a one-line note after the Markdown in the `empty` and `failed` cases.
 
 With `"mainContent": true`, menus, rankings and related links around the article are left out: the Worker converts only the `<article>` or `<main>` element that holds most of the text. `metadata.mainContent.selector` is the selector it used, or `null` when neither element qualified and the whole page was converted. For sites that return `null`, pass a `cssSelector` instead. See [docs/reference.md](docs/reference.md#main-content) for how the element is chosen.
+
+With `"multiPage": true`, `/api/fetch` also reads the pages that follow the URL when an article is split into pages, up to 10 in total, and joins them into one Markdown document. `metadata.multiPage` lists the pages and tells whether the last one was reached:
+
+```json
+{
+  "pages": ["https://example.com/article/100", "https://example.com/article/100?page=2"],
+  "complete": true,
+  "stopReason": "no_next_page"
+}
+```
+
+When it stops early, the pages read so far are returned with status 200 and `"complete": false`. A response can take over 15 seconds. See [docs/reference.md](docs/reference.md#multiple-pages) for how the next page is found and the values of `stopReason`.
 
 Error (400 / 502 / 500):
 
@@ -235,7 +247,7 @@ curl -X POST https://web2markdown-with-tags.<subdomain>.workers.dev/api/fetch \
 
 | エンドポイント | 必須 | オプション |
 | --- | --- | --- |
-| `/api/fetch` | `url` | `headers`, `maxLength`, `cssSelector`, `mainContent` |
+| `/api/fetch` | `url` | `headers`, `maxLength`, `cssSelector`, `mainContent`, `multiPage` |
 | `/api/render` | `url` | `waitForSelector`, `maxLength`, `cssSelector`, `mainContent` |
 | `/api/convert` | `url` | `filename`, `maxLength` |
 
@@ -265,6 +277,18 @@ curl -X POST https://web2markdown-with-tags.<subdomain>.workers.dev/api/fetch \
 タグの生成に失敗しても変換は失敗にせず、Markdown をステータス 200 で返す。Workers AI の1日の無料枠を使い切ると、枠が戻るまでのレスポンスはすべて `failed` になる。後からタグを付け直したい呼び出し元は、この値で対象の記事を見分けられる。MCP のツールは、`empty` と `failed` のとき、Markdown の後に注意書きを1行添える。
 
 `"mainContent": true` を指定すると、`<article>` か `<main>` のうち文章の大半を含む要素だけを変換し、記事のまわりのメニュー・ランキング・関連記事を除く。`metadata.mainContent.selector` には使ったセレクタが入る。どちらの要素も条件に合わず、ページ全体を変換したときは `null` になる。`null` が返るサイトでは、代わりに `cssSelector` を指定する。要素の選び方は [docs/reference.md](docs/reference.md#本文の自動選択) を参照。
+
+`/api/fetch` に `"multiPage": true` を指定すると、複数のページに分かれた記事で、URL のページに続くページも合計10ページまで読み、1つの Markdown にまとめる。`metadata.multiPage` には、読んだページと、最後のページまで届いたかどうかが入る。
+
+```json
+{
+  "pages": ["https://example.com/article/100", "https://example.com/article/100?page=2"],
+  "complete": true,
+  "stopReason": "no_next_page"
+}
+```
+
+途中で止まったときも、それまでに読んだ分をステータス 200 で返し、`complete` を `false` にする。応答に15秒以上かかることがある。次のページの探し方と `stopReason` の値は [docs/reference.md](docs/reference.md#複数ページの記事) を参照。
 
 エラー (400 / 502 / 500):
 

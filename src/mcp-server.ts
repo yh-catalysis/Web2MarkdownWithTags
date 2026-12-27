@@ -5,7 +5,7 @@ import type { Env } from "./lib/env.js";
 import { fetchMarkdown } from "./services/fetch-markdown.js";
 import { renderMarkdown } from "./services/render-markdown.js";
 import { convertToMarkdown } from "./services/convert-to-markdown.js";
-import type { MainContentStatus, ServiceResult, TagStatus } from "./services/types.js";
+import type { MainContentStatus, MultiPageStatus, ServiceResult, TagStatus } from "./services/types.js";
 
 function tagNotice(tags: TagStatus | undefined): string | undefined {
   if (!tags || tags.status === "ok") return undefined;
@@ -20,13 +20,21 @@ function mainContentNotice(mainContent: MainContentStatus | undefined): string |
   return "Note: no <article> or <main> element held most of the text, so the whole page was converted. Set cssSelector to extract the main content.";
 }
 
+function multiPageNotice(multiPage: MultiPageStatus | undefined): string | undefined {
+  if (!multiPage || multiPage.complete) return undefined;
+  const reason = multiPage.error ? `${multiPage.stopReason}: ${multiPage.error}` : multiPage.stopReason;
+  return `Note: the article may continue. Only ${multiPage.pages.length} page(s) were joined (${reason}); the last one is ${multiPage.pages.at(-1)}.`;
+}
+
 function toMcpResult(result: ServiceResult) {
   if (!result.ok) {
     return { content: [{ type: "text" as const, text: result.error }], isError: true };
   }
-  const notices = [mainContentNotice(result.mainContent), tagNotice(result.tags)].filter(
-    (notice) => notice !== undefined,
-  );
+  const notices = [
+    mainContentNotice(result.mainContent),
+    multiPageNotice(result.multiPage),
+    tagNotice(result.tags),
+  ].filter((notice) => notice !== undefined);
   const text = [result.markdown, ...notices].join("\n\n");
   return { content: [{ type: "text" as const, text }] };
 }
@@ -46,6 +54,7 @@ export function createMcpServer(env: Env): McpServer {
       maxLength: z.number().int().min(0).optional().describe("Maximum character length of returned Markdown. 0 or omitted means no limit."),
       cssSelector: z.string().optional().describe("CSS selector to extract only the main content (e.g. 'article'). When omitted, only header/footer/head are stripped."),
       mainContent: z.boolean().optional().describe("Choose the element that holds the main content (<article> or <main>) automatically, and convert only that. Falls back to the whole page when neither holds most of the text. Ignored when cssSelector is set."),
+      multiPage: z.boolean().optional().describe("When the article is split into pages (e.g. ?page=2), fetch the pages that follow the URL, up to 10 in total, and return them as one Markdown document."),
     },
     async (input) => toMcpResult(await fetchMarkdown(env, input)),
   );
