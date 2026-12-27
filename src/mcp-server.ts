@@ -54,6 +54,7 @@ export function createMcpServer(env: Env): McpServer {
       maxLength: z.number().int().min(0).optional().describe("Maximum character length of returned Markdown. 0 or omitted means no limit."),
       cssSelector: z.string().optional().describe("CSS selector to extract only the main content (e.g. 'article'). When omitted, only header/footer/head are stripped."),
       mainContent: z.boolean().optional().describe("Choose the element that holds the main content (<article> or <main>) automatically, and convert only that. Falls back to the whole page when neither holds most of the text. Ignored when cssSelector is set."),
+      omitJsonLd: z.boolean().optional().describe("Leave out the JSON-LD (structured data such as the author and the dates) that is otherwise appended to the Markdown as a JSON code block."),
       multiPage: z.boolean().optional().describe("When the article is split into pages (e.g. ?page=2), fetch the pages that follow the URL, up to 10 in total, and return them as one Markdown document."),
     },
     async (input) => toMcpResult(await fetchMarkdown(env, input)),
@@ -68,6 +69,7 @@ export function createMcpServer(env: Env): McpServer {
       maxLength: z.number().int().min(0).optional().describe("Maximum character length of returned Markdown. 0 or omitted means no limit."),
       cssSelector: z.string().optional().describe("CSS selector to extract only the main content (e.g. 'article'). When omitted, only header/footer/head are stripped."),
       mainContent: z.boolean().optional().describe("Choose the element that holds the main content (<article> or <main>) automatically, and convert only that. Falls back to the whole page when neither holds most of the text. Ignored when cssSelector is set."),
+      omitJsonLd: z.boolean().optional().describe("Leave out the JSON-LD (structured data such as the author and the dates) that is otherwise appended to the Markdown as a JSON code block."),
     },
     async (input) => toMcpResult(await renderMarkdown(env, input)),
   );

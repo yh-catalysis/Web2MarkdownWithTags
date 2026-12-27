@@ -31,6 +31,7 @@ const fetchSchema = z.object({
   maxLength: z.number().int().min(0).optional(),
   cssSelector: z.string().optional(),
   mainContent: z.boolean().optional(),
+  omitJsonLd: z.boolean().optional(),
   multiPage: z.boolean().optional(),
 });
 
@@ -40,6 +41,7 @@ const renderSchema = z.object({
   maxLength: z.number().int().min(0).optional(),
   cssSelector: z.string().optional(),
   mainContent: z.boolean().optional(),
+  omitJsonLd: z.boolean().optional(),
 });
 
 const convertSchema = z.object({

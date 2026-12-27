@@ -74,6 +74,7 @@ export interface FetchMarkdownInput {
   maxLength?: number;
   cssSelector?: string;
   mainContent?: boolean;
+  omitJsonLd?: boolean;
   multiPage?: boolean;
 }
 
@@ -83,6 +84,7 @@ export interface RenderMarkdownInput {
   maxLength?: number;
   cssSelector?: string;
   mainContent?: boolean;
+  omitJsonLd?: boolean;
 }
 
 export interface ConvertToMarkdownInput {

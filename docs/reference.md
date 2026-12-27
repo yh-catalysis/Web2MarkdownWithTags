@@ -19,6 +19,7 @@ Fetch a static web page and convert its HTML to Markdown using Workers AI `toMar
 | `maxLength` | number | No | Maximum character length of returned Markdown |
 | `cssSelector` | string | No | CSS selector to keep only matching elements (e.g. `article`). When omitted, only `<header>`, `<footer>` and `<head>` are stripped |
 | `mainContent` | boolean | No | Choose the element that holds the main content automatically (default `false`). Ignored when `cssSelector` is set. See [Main Content](#main-content) |
+| `omitJsonLd` | boolean | No | Leave out the JSON-LD that `toMarkdown` appends as a JSON code block (default `false`) |
 | `multiPage` | boolean | No | Also read the pages that follow the URL and join them into one document (default `false`). See [Multiple Pages](#multiple-pages) |
 
 #### `render_markdown`
@@ -32,6 +33,7 @@ Convert a JavaScript-rendered page (SPA, etc.) to Markdown. Launches a headless 
 | `maxLength` | number | No | Maximum character length of returned Markdown |
 | `cssSelector` | string | No | CSS selector to keep only matching elements (e.g. `article`). When omitted, only `<header>`, `<footer>` and `<head>` are stripped |
 | `mainContent` | boolean | No | Choose the element that holds the main content automatically (default `false`). Ignored when `cssSelector` is set. See [Main Content](#main-content) |
+| `omitJsonLd` | boolean | No | Leave out the JSON-LD that `toMarkdown` appends as a JSON code block (default `false`) |
 
 > Browser Rendering limits: Free 6 req/min, 10 min/day / Paid 180 req/min, 10 hrs/month
 
@@ -92,7 +94,7 @@ A link counts as the next page only when its URL is the same article on the same
 
 `rel="next"` alone is not enough, because some sites point it to the next article in time. It decides when links of several forms match, and allows a bare number after a path that does not look like an article, such as `/story/2`. When nothing is certain, no page is followed.
 
-The same `headers`, `cssSelector` and `mainContent` apply to every page. With `mainContent`, the element chosen on the first page is used for the others. The frontmatter of the first page is kept, and paragraphs at the start and the end of a page that an earlier page already had, such as the title and the menus, are left out. `maxLength` and tagging apply once, to the joined document.
+The same `headers`, `cssSelector`, `mainContent` and `omitJsonLd` apply to every page. With `mainContent`, the element chosen on the first page is used for the others. The frontmatter of the first page is kept, and paragraphs at the start and the end of a page that an earlier page already had, such as the title and the menus, are left out. `maxLength` and tagging apply once, to the joined document.
 
 The REST API reports the outcome in `metadata.multiPage` (`{ "pages": string[], "complete": boolean, "stopReason": string, "error"?: string }`). `complete` is `true` only for `no_next_page`. The MCP tool appends a one-line note after the Markdown otherwise.
 
@@ -201,6 +203,7 @@ Previews then run the branch's code with these bindings, and their Workers AI an
 | `maxLength` | number | No | 返却する Markdown の最大文字数 |
 | `cssSelector` | string | No | 本文だけを抽出する CSS セレクタ (例: `article`)。省略時は `<header>`・`<footer>`・`<head>` のみ除去される |
 | `mainContent` | boolean | No | 本文の要素を自動で選ぶ (既定は `false`)。`cssSelector` を指定したときは無視される。[本文の自動選択](#本文の自動選択) を参照 |
+| `omitJsonLd` | boolean | No | `toMarkdown` が JSON のコードブロックとして付け足す JSON-LD を除く (既定は `false`) |
 | `multiPage` | boolean | No | URL に続くページも読み、1つにまとめる (既定は `false`)。[複数ページの記事](#複数ページの記事) を参照 |
 
 #### `render_markdown`
@@ -214,6 +217,7 @@ JavaScript で動的にレンダリングされるページ (SPA 等) を Markdo
 | `maxLength` | number | No | 返却する Markdown の最大文字数 |
 | `cssSelector` | string | No | 本文だけを抽出する CSS セレクタ (例: `article`)。省略時は `<header>`・`<footer>`・`<head>` のみ除去される |
 | `mainContent` | boolean | No | 本文の要素を自動で選ぶ (既定は `false`)。`cssSelector` を指定したときは無視される。[本文の自動選択](#本文の自動選択) を参照 |
+| `omitJsonLd` | boolean | No | `toMarkdown` が JSON のコードブロックとして付け足す JSON-LD を除く (既定は `false`) |
 
 > Browser Rendering の制限: Free 6 req/min, 10 min/day / Paid 180 req/min, 10 hrs/month
 
@@ -274,7 +278,7 @@ UTF-8 以外の HTML は、UTF-8 に直してから変換する。文字コー�
 
 `rel="next"` だけでは採用しない。時系列で次にあたる別の記事を指すサイトがあるため。複数の形のリンクが当てはまるときの決め手と、`/story/2` のように記事とは限らないパスの後の番号を認める条件に使う。決め手がないときは、どのページにも進まない。
 
-`headers`、`cssSelector`、`mainContent` は、どのページにも同じものを使う。`mainContent` では、最初のページで選んだ要素をほかのページにも使う。frontmatter は最初のページのものを残す。タイトルやメニューのように、前のページにもあった段落がページの先頭と末尾に続くときは除く。`maxLength` とタグの生成は、まとめた後に1回だけ行う。
+`headers`、`cssSelector`、`mainContent`、`omitJsonLd` は、どのページにも同じものを使う。`mainContent` では、最初のページで選んだ要素をほかのページにも使う。frontmatter は最初のページのものを残す。タイトルやメニューのように、前のページにもあった段落がページの先頭と末尾に続くときは除く。`maxLength` とタグの生成は、まとめた後に1回だけ行う。
 
 REST API は結果を `metadata.multiPage`（`{ "pages": string[], "complete": boolean, "stopReason": string, "error"?: string }`）で返す。`complete` は `no_next_page` のときだけ `true` になる。MCP のツールは、それ以外のとき Markdown の後に注意書きを1行添える。
 
