@@ -27,7 +27,7 @@ export async function fetchMarkdown(
       return convertPage(
         env,
         { fileName: `${hostname ?? "page"}.html`, html, hostname },
-        cssSelector ? { cssSelector } : input,
+        cssSelector ? { cssSelector, omitJsonLd: input.omitJsonLd } : input,
       );
     };
 

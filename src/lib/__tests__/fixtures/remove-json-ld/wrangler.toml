@@ -1,0 +1,4 @@
+# Runs removeJsonLd() in workerd for remove-json-ld.test.ts. Never deployed.
+name = "remove-json-ld-fixture"
+main = "worker.ts"
+compatibility_date = "2025-01-01"

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchMarkdown } from "../fetch-markdown.js";
 import { collectLinks } from "../../lib/page-links.js";
 import { findMainContent } from "../../lib/main-content.js";
+import { removeJsonLd } from "../../lib/remove-json-ld.js";
 import { MAX_PAGES, MULTI_PAGE_TIME_LIMIT } from "../../lib/constants.js";
 import type { Env } from "../../lib/env.js";
 
@@ -9,6 +10,7 @@ import type { Env } from "../../lib/env.js";
 // its Markdown, and `next: <href>` lines are its links.
 vi.mock("../../lib/page-links.js", () => ({ collectLinks: vi.fn() }));
 vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
+vi.mock("../../lib/remove-json-ld.js", () => ({ removeJsonLd: vi.fn() }));
 
 const URL1 = "https://example.com/article/100";
 const page = (n: number) => (n === 1 ? URL1 : `${URL1}?page=${n}`);
@@ -216,6 +218,16 @@ describe("fetchMarkdown multiPage", () => {
       });
     }
     expect(result.mainContent).toEqual({ selector: "article" });
+  });
+
+  it("applies omitJsonLd to every page, also with the selector of the first one", async () => {
+    stubSite({ [page(1)]: "one\nnext: ?page=2", [page(2)]: "two" });
+    vi.mocked(findMainContent).mockResolvedValue("article");
+    vi.mocked(removeJsonLd).mockImplementation(
+      async () => new TextEncoder().encode(`stripped ${vi.mocked(removeJsonLd).mock.calls.length}`).buffer as ArrayBuffer,
+    );
+    const result = await read({ mainContent: true, omitJsonLd: true });
+    expect(result.markdown).toContain("stripped 1\n\nstripped 2");
   });
 
   it("keeps repeated text inside a page, and code blocks", async () => {

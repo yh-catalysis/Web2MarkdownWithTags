@@ -1,5 +1,6 @@
 import type { Env } from "../lib/env.js";
 import { findMainContent } from "../lib/main-content.js";
+import { removeJsonLd } from "../lib/remove-json-ld.js";
 import type { HtmlConversionOptions, ServiceResult } from "./types.js";
 import { generateTags, insertTagsIntoFrontmatter } from "./generate-tags.js";
 
@@ -72,7 +73,8 @@ export async function convertViaAI(
 
 /**
  * Converts a page, choosing the main content first when `mainContent` is set.
- * An explicit `cssSelector` takes precedence over `mainContent`.
+ * An explicit `cssSelector` takes precedence over `mainContent`. `omitJsonLd`
+ * applies in either case, because toMarkdown reads JSON-LD outside the selector.
  */
 export async function convertPage(
   env: Env,
@@ -81,9 +83,10 @@ export async function convertPage(
     html: ArrayBuffer | string;
     hostname?: string;
   },
-  options: { cssSelector?: string; mainContent?: boolean },
+  options: { cssSelector?: string; mainContent?: boolean; omitJsonLd?: boolean },
 ): Promise<ServiceResult> {
-  const { fileName, html, hostname } = page;
+  const { fileName, hostname } = page;
+  const html = options.omitJsonLd ? await removeJsonLd(page.html) : page.html;
   if (!options.mainContent || options.cssSelector) {
     return convertViaAI(env, fileName, html, "text/html", {
       hostname,

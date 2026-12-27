@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fetchMarkdown } from "../fetch-markdown.js";
 import { findMainContent } from "../../lib/main-content.js";
+import { removeJsonLd } from "../../lib/remove-json-ld.js";
 import type { Env } from "../../lib/env.js";
 
 vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
+vi.mock("../../lib/remove-json-ld.js", () => ({ removeJsonLd: vi.fn() }));
 
 function makeEnv() {
   const toMarkdown = vi.fn().mockResolvedValue([
@@ -35,6 +37,7 @@ function stubFetchOk() {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.mocked(findMainContent).mockReset();
+  vi.mocked(removeJsonLd).mockReset();
 });
 
 describe("fetchMarkdown", () => {
@@ -127,6 +130,30 @@ describe("fetchMarkdown mainContent", () => {
       "cssSelector" in options ? "#body" : undefined,
     );
     expect(result).not.toHaveProperty("mainContent");
+  });
+});
+
+describe("fetchMarkdown omitJsonLd", () => {
+  const url = "https://example.com/a";
+
+  it.each([{}, { cssSelector: "article" }, { mainContent: true }])(
+    "converts the HTML without JSON-LD with %o",
+    async (options) => {
+      const { env, toMarkdown } = makeEnv();
+      stubFetchOk();
+      const stripped = new TextEncoder().encode("<p>stripped</p>").buffer;
+      vi.mocked(removeJsonLd).mockResolvedValue(stripped as ArrayBuffer);
+      await fetchMarkdown(env, { url, omitJsonLd: true, ...options });
+
+      expect(await toMarkdown.mock.calls[0][0][0].blob.text()).toBe("<p>stripped</p>");
+    },
+  );
+
+  it.each([{}, { omitJsonLd: false }])("keeps the HTML with %o", async (options) => {
+    const { env } = makeEnv();
+    stubFetchOk();
+    await fetchMarkdown(env, { url, ...options });
+    expect(removeJsonLd).not.toHaveBeenCalled();
   });
 });
 
