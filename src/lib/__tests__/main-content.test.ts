@@ -43,7 +43,9 @@ describe("findMainContent", () => {
 
   it("falls back to the whole page when counting fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.mocked(countText).mockRejectedValueOnce(new Error("bad charset"));
+    vi.mocked(countText).mockImplementationOnce(() => {
+      throw new Error("bad charset");
+    });
     expect(await findMainContent("<p>x</p>")).toBeNull();
   });
 });
