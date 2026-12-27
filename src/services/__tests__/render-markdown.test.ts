@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from "vitest";
+import { makeLinksAbsolute } from "../../lib/absolute-links.js";
 import { findMainContent } from "../../lib/main-content.js";
 import { renderMarkdown } from "../render-markdown.js";
 import type { Env } from "../../lib/env.js";
 
 const HTML = "<article>hi</article>";
 
+vi.mock("../../lib/absolute-links.js", () => ({
+  makeLinksAbsolute: vi.fn(async (html: ArrayBuffer | string) => html),
+}));
 vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 vi.mock("@cloudflare/puppeteer", () => ({
   default: {
@@ -33,11 +37,12 @@ describe("renderMarkdown mainContent", () => {
       mainContent: true,
     });
 
+    expect(makeLinksAbsolute).toHaveBeenCalledWith(HTML, "https://www.example.com/a");
     expect(findMainContent).toHaveBeenCalledWith(HTML);
     expect(toMarkdown).toHaveBeenCalledTimes(1);
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
-        html: { hostname: "https://www.example.com/a", cssSelector: "article" },
+        html: { cssSelector: "article" },
       },
     });
     expect(result).toMatchObject({ mainContent: { selector: "article" } });

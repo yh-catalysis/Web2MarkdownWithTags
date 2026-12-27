@@ -1,3 +1,5 @@
+import { resolveAttribute } from "./url-utils.js";
+
 export interface PageLink {
   /** Absolute URL. */
   url: string;
@@ -19,7 +21,7 @@ export async function collectLinks(
   const rewriter = new HTMLRewriter()
     .on("base[href]", {
       element(element) {
-        baseUrl = resolve(element.getAttribute("href"), pageUrl) ?? pageUrl;
+        baseUrl = resolveAttribute(element.getAttribute("href"), pageUrl) ?? pageUrl;
       },
     })
     .on("a[href], link[href]", {
@@ -28,7 +30,7 @@ export async function collectLinks(
           element.getAttribute("rel") ?? "",
         );
         if (element.tagName === "link" && !relNext) return;
-        const url = resolve(element.getAttribute("href"), baseUrl);
+        const url = resolveAttribute(element.getAttribute("href"), baseUrl);
         if (url) links.push({ url, relNext });
       },
     });
@@ -43,14 +45,4 @@ export async function collectLinks(
     .arrayBuffer();
 
   return links;
-}
-
-// HTMLRewriter returns attributes as written, with character references.
-function resolve(href: string | null, baseUrl: string): string | undefined {
-  if (!href) return undefined;
-  try {
-    return new URL(href.replace(/&(?:amp|#38|#x26);/gi, "&"), baseUrl).href;
-  } catch {
-    return undefined;
-  }
 }

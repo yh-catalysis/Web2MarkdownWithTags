@@ -4,6 +4,9 @@ import { findMainContent } from "../../lib/main-content.js";
 import { collectLinks } from "../../lib/page-links.js";
 import type { Env } from "../../lib/env.js";
 
+vi.mock("../../lib/absolute-links.js", () => ({
+  makeLinksAbsolute: vi.fn(async (html: ArrayBuffer | string) => html),
+}));
 vi.mock("../../lib/page-links.js", () => ({ collectLinks: vi.fn() }));
 vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 
