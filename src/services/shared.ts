@@ -1,4 +1,5 @@
 import type { Env } from "../lib/env.js";
+import { makeLinksAbsolute } from "../lib/absolute-links.js";
 import { findMainContent } from "../lib/main-content.js";
 import { removeJsonLd } from "../lib/remove-json-ld.js";
 import type { HtmlConversionOptions, ServiceResult } from "./types.js";
@@ -87,17 +88,16 @@ export async function convertPage(
   options: { cssSelector?: string; mainContent?: boolean; omitJsonLd?: boolean },
 ): Promise<ServiceResult> {
   const { fileName, url } = page;
-  const html = options.omitJsonLd ? await removeJsonLd(page.html) : page.html;
+  const linked = await makeLinksAbsolute(page.html, url);
+  const html = options.omitJsonLd ? await removeJsonLd(linked) : linked;
   if (!options.mainContent || options.cssSelector) {
     return convertViaAI(env, fileName, html, "text/html", {
-      hostname: url,
       cssSelector: options.cssSelector,
     });
   }
 
   const selector = await findMainContent(html);
   const result = await convertViaAI(env, fileName, html, "text/html", {
-    hostname: url,
     cssSelector: selector ?? undefined,
   });
   return result.ok ? { ...result, mainContent: { selector } } : result;

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchMarkdown } from "../fetch-markdown.js";
 import { collectLinks } from "../../lib/page-links.js";
+import { makeLinksAbsolute } from "../../lib/absolute-links.js";
 import { findMainContent } from "../../lib/main-content.js";
 import { removeJsonLd } from "../../lib/remove-json-ld.js";
 import { MAX_PAGES, MULTI_PAGE_TIME_LIMIT } from "../../lib/constants.js";
@@ -9,6 +10,9 @@ import type { Env } from "../../lib/env.js";
 // HTMLRewriter exists only in the Workers runtime. Here the "HTML" of a page is
 // its Markdown, and `next: <href>` lines are its links.
 vi.mock("../../lib/page-links.js", () => ({ collectLinks: vi.fn() }));
+vi.mock("../../lib/absolute-links.js", () => ({
+  makeLinksAbsolute: vi.fn(async (html: ArrayBuffer | string) => html),
+}));
 vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 vi.mock("../../lib/remove-json-ld.js", () => ({ removeJsonLd: vi.fn() }));
 
@@ -213,11 +217,19 @@ describe("fetchMarkdown multiPage", () => {
     const result = await read({ mainContent: true }, env);
     expect(findMainContent).toHaveBeenCalledTimes(1);
     expect(toMarkdown.mock.calls.map(([, options]) => options)).toEqual(
-      [page(1), page(2)].map((hostname) => ({
-        conversionOptions: { html: { hostname, cssSelector: "article" } },
-      })),
+      Array(2).fill({ conversionOptions: { html: { cssSelector: "article" } } }),
     );
     expect(result.mainContent).toEqual({ selector: "article" });
+  });
+
+  it("resolves the links of each page against its own URL", async () => {
+    stubSite({ [page(1)]: "one\nnext: ?page=2", [page(2)]: "two" });
+    vi.mocked(makeLinksAbsolute).mockClear();
+    await read();
+    expect(vi.mocked(makeLinksAbsolute).mock.calls.map(([, url]) => url)).toEqual([
+      page(1),
+      page(2),
+    ]);
   });
 
   it("applies omitJsonLd to every page, also with the selector of the first one", async () => {

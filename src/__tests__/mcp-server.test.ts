@@ -5,6 +5,9 @@ import { createMcpServer } from "../mcp-server.js";
 import { findMainContent } from "../lib/main-content.js";
 import type { Env } from "../lib/env.js";
 
+vi.mock("../lib/absolute-links.js", () => ({
+  makeLinksAbsolute: vi.fn(async (html: ArrayBuffer | string) => html),
+}));
 vi.mock("../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 
 function makeEnv(
@@ -96,7 +99,7 @@ describe("createMcpServer", () => {
     expect(fetchSpy.mock.calls[0][1].headers).toMatchObject({ "X-Test": "1" });
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
-        html: { hostname: "https://example.com/a", cssSelector: "article" },
+        html: { cssSelector: "article" },
       },
     });
   });

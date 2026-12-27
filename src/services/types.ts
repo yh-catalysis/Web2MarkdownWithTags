@@ -58,14 +58,10 @@ export type ServiceResult =
 /**
  * Options forwarded to `AI.toMarkdown()` as `conversionOptions.html`.
  *
- * - `hostname`: despite its name, the absolute URL used to resolve relative
- *   links when the document has no `<base>` element. toMarkdown leaves them
- *   relative when it is only a host such as `example.com`.
  * - `cssSelector`: when set, only matching elements are converted. When unset,
  *   toMarkdown only strips `<header>`, `<footer>` and `<head>`.
  */
 export interface HtmlConversionOptions {
-  hostname?: string;
   cssSelector?: string;
 }
 

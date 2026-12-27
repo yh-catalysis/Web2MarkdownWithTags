@@ -28,20 +28,9 @@ describe("convertViaAI conversionOptions", () => {
   it("omits the options argument when every html option is undefined", async () => {
     const { env, toMarkdown } = makeEnv();
     await convertViaAI(env, "a.html", "<p>x</p>", "text/html", {
-      hostname: undefined,
       cssSelector: undefined,
     });
     expect(toMarkdown.mock.calls[0]).toHaveLength(1);
-  });
-
-  it("passes hostname only", async () => {
-    const { env, toMarkdown } = makeEnv();
-    await convertViaAI(env, "a.html", "<p>x</p>", "text/html", {
-      hostname: "example.com",
-    });
-    expect(toMarkdown.mock.calls[0][1]).toEqual({
-      conversionOptions: { html: { hostname: "example.com" } },
-    });
   });
 
   it("passes cssSelector only", async () => {
@@ -54,23 +43,10 @@ describe("convertViaAI conversionOptions", () => {
     });
   });
 
-  it("passes both options", async () => {
-    const { env, toMarkdown } = makeEnv();
-    await convertViaAI(env, "a.html", "<p>x</p>", "text/html", {
-      hostname: "example.com",
-      cssSelector: "#main",
-    });
-    expect(toMarkdown.mock.calls[0][1]).toEqual({
-      conversionOptions: {
-        html: { hostname: "example.com", cssSelector: "#main" },
-      },
-    });
-  });
-
   it("still returns the converted markdown", async () => {
     const { env } = makeEnv();
     const result = await convertViaAI(env, "a.html", "<p>x</p>", "text/html", {
-      hostname: "example.com",
+      cssSelector: "article",
     });
     expect(result).toMatchObject({ ok: true, markdown: "# hi" });
   });

@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fetchMarkdown } from "../fetch-markdown.js";
+import { makeLinksAbsolute } from "../../lib/absolute-links.js";
 import { findMainContent } from "../../lib/main-content.js";
 import { removeJsonLd } from "../../lib/remove-json-ld.js";
 import type { Env } from "../../lib/env.js";
 
+vi.mock("../../lib/absolute-links.js", () => ({
+  makeLinksAbsolute: vi.fn(async (html: ArrayBuffer | string) => html),
+}));
 vi.mock("../../lib/main-content.js", () => ({ findMainContent: vi.fn() }));
 vi.mock("../../lib/remove-json-ld.js", () => ({ removeJsonLd: vi.fn() }));
 
@@ -48,9 +52,12 @@ describe("fetchMarkdown", () => {
       url: "https://example.com/a/b?q=1",
     });
     expect(result.ok).toBe(true);
-    expect(toMarkdown.mock.calls[0][1]).toEqual({
-      conversionOptions: { html: { hostname: "https://example.com/a/b?q=1" } },
-    });
+    expect(makeLinksAbsolute).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "https://example.com/a/b?q=1",
+    );
+    // toMarkdown would rewrite code samples too if it was given a base URL.
+    expect(toMarkdown.mock.calls[0]).toHaveLength(1);
   });
 
   it("passes the URL after redirects", async () => {
@@ -60,12 +67,13 @@ describe("fetchMarkdown", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
     await fetchMarkdown(env, { url: "https://example.com/a" });
     expect(toMarkdown.mock.calls[0][0][0].name).toBe("www.example.com.html");
-    expect(toMarkdown.mock.calls[0][1]).toEqual({
-      conversionOptions: { html: { hostname: "https://www.example.com/new/a" } },
-    });
+    expect(makeLinksAbsolute).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "https://www.example.com/new/a",
+    );
   });
 
-  it("forwards cssSelector alongside hostname", async () => {
+  it("forwards cssSelector", async () => {
     const { env, toMarkdown } = makeEnv();
     stubFetchOk();
     await fetchMarkdown(env, {
@@ -74,7 +82,7 @@ describe("fetchMarkdown", () => {
     });
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
-        html: { hostname: "https://example.com/a", cssSelector: "article" },
+        html: { cssSelector: "article" },
       },
     });
   });
@@ -108,7 +116,7 @@ describe("fetchMarkdown mainContent", () => {
     expect(toMarkdown).toHaveBeenCalledTimes(1);
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
-        html: { hostname: "https://example.com/a", cssSelector: "article" },
+        html: { cssSelector: "article" },
       },
     });
     expect(result).toMatchObject({ mainContent: { selector: "article" } });
@@ -121,9 +129,7 @@ describe("fetchMarkdown mainContent", () => {
     const result = await fetchMarkdown(env, { url, mainContent: true });
 
     expect(toMarkdown).toHaveBeenCalledTimes(1);
-    expect(toMarkdown.mock.calls[0][1]).toEqual({
-      conversionOptions: { html: { hostname: "https://example.com/a" } },
-    });
+    expect(toMarkdown.mock.calls[0]).toHaveLength(1);
     expect(result).toMatchObject({ mainContent: { selector: null } });
   });
 
@@ -138,7 +144,7 @@ describe("fetchMarkdown mainContent", () => {
 
     expect(findMainContent).not.toHaveBeenCalled();
     expect(toMarkdown).toHaveBeenCalledTimes(1);
-    expect(toMarkdown.mock.calls[0][1].conversionOptions.html.cssSelector).toBe(
+    expect(toMarkdown.mock.calls[0][1]?.conversionOptions.html.cssSelector).toBe(
       "cssSelector" in options ? "#body" : undefined,
     );
     expect(result).not.toHaveProperty("mainContent");
