@@ -100,7 +100,26 @@ export async function convertPage(
   const result = await convertViaAI(env, fileName, html, "text/html", {
     cssSelector: selector ?? undefined,
   });
-  return result.ok ? { ...result, mainContent: { selector } } : result;
+  if (!result.ok) return result;
+
+  // On some pages toMarkdown finds nothing for a selector that does match.
+  if (selector && !hasContent(result.markdown)) {
+    const wholePage = await convertViaAI(env, fileName, html, "text/html");
+    return wholePage.ok
+      ? { ...wholePage, mainContent: { selector: null } }
+      : wholePage;
+  }
+  return { ...result, mainContent: { selector } };
+}
+
+/** Whether anything is left besides the frontmatter and the appended JSON-LD. */
+function hasContent(markdown: string): boolean {
+  return (
+    markdown
+      .replace(/^---\n[\s\S]*?\n---(?:\n|$)/, "")
+      .replace(/^```json\n[\s\S]*?\n```$/gm, "")
+      .trim() !== ""
+  );
 }
 
 export function applyTruncation(
