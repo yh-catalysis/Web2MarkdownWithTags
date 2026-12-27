@@ -81,22 +81,23 @@ export async function convertPage(
   page: {
     fileName: string;
     html: ArrayBuffer | string;
-    hostname?: string;
+    /** URL of the page after redirects, which its relative links refer to. */
+    url: string;
   },
   options: { cssSelector?: string; mainContent?: boolean; omitJsonLd?: boolean },
 ): Promise<ServiceResult> {
-  const { fileName, hostname } = page;
+  const { fileName, url } = page;
   const html = options.omitJsonLd ? await removeJsonLd(page.html) : page.html;
   if (!options.mainContent || options.cssSelector) {
     return convertViaAI(env, fileName, html, "text/html", {
-      hostname,
+      hostname: url,
       cssSelector: options.cssSelector,
     });
   }
 
   const selector = await findMainContent(html);
   const result = await convertViaAI(env, fileName, html, "text/html", {
-    hostname,
+    hostname: url,
     cssSelector: selector ?? undefined,
   });
   return result.ok ? { ...result, mainContent: { selector } } : result;

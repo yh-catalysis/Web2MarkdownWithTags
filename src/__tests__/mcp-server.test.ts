@@ -96,7 +96,7 @@ describe("createMcpServer", () => {
     expect(fetchSpy.mock.calls[0][1].headers).toMatchObject({ "X-Test": "1" });
     expect(toMarkdown.mock.calls[0][1]).toEqual({
       conversionOptions: {
-        html: { hostname: "example.com", cssSelector: "article" },
+        html: { hostname: "https://example.com/a", cssSelector: "article" },
       },
     });
   });
