@@ -1,0 +1,4 @@
+# Runs makeLinksAbsolute() in workerd for absolute-links.test.ts. Never deployed.
+name = "absolute-links-fixture"
+main = "worker.ts"
+compatibility_date = "2025-01-01"
