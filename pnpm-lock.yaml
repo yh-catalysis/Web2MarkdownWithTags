@@ -211,8 +211,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: 5.20261217.1
-        version: 5.20261217.1
+        specifier: 5.20261227.1
+        version: 5.20261227.1
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -387,6 +387,9 @@ packages:
 
   '@cloudflare/workers-types@5.20261217.1':
     resolution: {integrity: sha512-0Mav2trcrOoKasQhMZ23WjvmwMMRGfM2obbKsn24dWEq6i/75pZHy/4qNLkqrPQZjNG1N02o3zZokwbw74Zdqg==}
+
+  '@cloudflare/workers-types@5.20261227.1':
+    resolution: {integrity: sha512-IOfKM+ZSuVV98MrvvPOaHxArNLGr253KD8hLmrYJhBiiWKYydffJpN18qr78mxt16g0nEQ2djrYM27gRppFDBA==}
 
   '@cloudflare/workers-utils@0.67.1':
     resolution: {integrity: sha512-VOobtXfJ3bn1+SxNNywwKzP/I0hxteHygZI8hPjoxqXSBgsIARDrhCuLE3pkhiMCjSep/I9BBhaKjHKqW85otA==}
@@ -2180,6 +2183,8 @@ snapshots:
     optional: true
 
   '@cloudflare/workers-types@5.20261217.1': {}
+
+  '@cloudflare/workers-types@5.20261227.1': {}
 
   '@cloudflare/workers-utils@0.67.1(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1)))':
     dependencies:
